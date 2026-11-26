@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.kapt")
 }
 
 // Optional signing material supplied by CI (GitHub Actions) or a local
@@ -32,7 +33,7 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = 1
-        versionName = "2.0.0-step2"
+        versionName = "3.0.0-step3"
         vectorDrawables { useSupportLibrary = true }
 
         // Sherpa-ONNX ships prebuilt JNI libraries; the target device
@@ -125,4 +126,15 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    // Step 3 — encrypted local memory (Room over SQLCipher)
+    implementation("androidx.room:room-runtime:2.6.1")
+    implementation("androidx.room:room-ktx:2.6.1")
+    kapt("androidx.room:room-compiler:2.6.1")
+    implementation("androidx.sqlite:sqlite-ktx:2.4.0")
+    implementation("net.zetetic:android-database-sqlcipher:4.5.4")
+}
+
+kapt {
+    correctErrorTypes = true
 }

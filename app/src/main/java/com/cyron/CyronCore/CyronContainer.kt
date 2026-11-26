@@ -22,6 +22,9 @@ class CyronContainer(context: Context) {
 
     private val appContext = context.applicationContext
 
+    /** Application context for view models that need one (permissions, intents). */
+    fun appContext(): Context = appContext
+
     // ---------------------------------------------------------------- Step 1
     val loggingEngine: LoggingEngine by lazy { LoggingEngine(appContext) }
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(appContext) }
@@ -63,10 +66,37 @@ class CyronContainer(context: Context) {
         )
     }
 
+    // ---------------------------------------------------------------- Step 3
+    val appManager: com.cyron.DeviceControlEngine.AppManager by lazy {
+        com.cyron.DeviceControlEngine.AppManager(appContext)
+    }
+    val hardwareController: com.cyron.DeviceControlEngine.HardwareController by lazy {
+        com.cyron.DeviceControlEngine.HardwareController(appContext)
+    }
+    val deviceStatsProvider: com.cyron.DeviceControlEngine.DeviceStatsProvider by lazy {
+        com.cyron.DeviceControlEngine.DeviceStatsProvider(appContext)
+    }
+    val fileManagerEngine: com.cyron.FileManagementEngine.FileManagerEngine by lazy {
+        com.cyron.FileManagementEngine.FileManagerEngine(appContext, loggingEngine)
+    }
+    val contactRepository: com.cyron.CommunicationEngine.ContactRepository by lazy {
+        com.cyron.CommunicationEngine.ContactRepository(appContext)
+    }
+    val callLauncher: com.cyron.CommunicationEngine.CallLauncher by lazy {
+        com.cyron.CommunicationEngine.CallLauncher(appContext)
+    }
+    val messageComposer: com.cyron.CommunicationEngine.MessageComposer by lazy {
+        com.cyron.CommunicationEngine.MessageComposer(appContext, loggingEngine)
+    }
+    val memoryEngine: com.cyron.MemoryEngine.MemoryEngine by lazy {
+        com.cyron.MemoryEngine.MemoryEngine(appContext, keystoreVault, loggingEngine)
+    }
+
     fun releaseVoiceEngines() {
         wakeWordEngine.release()
         speechRecognitionEngine.release()
         speechSynthesisEngine.shutdown()
         voiceIdentityEngine.release()
+        memoryEngine.close()
     }
 }

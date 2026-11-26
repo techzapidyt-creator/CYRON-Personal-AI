@@ -13,4 +13,10 @@ object CyronRoutes {
     const val WAKE_WORD = "wake_word"
     const val VOICE_IDENTITY = "voice_identity"
     const val VOICE_ASSISTANT = "voice_assistant"
+
+    // Step 3 — action and memory centers
+    const val DEVICE_CENTER = "device_center"
+    const val COMMUNICATION = "communication"
+    const val FILES = "files"
+    const val MEMORY = "memory"
 }

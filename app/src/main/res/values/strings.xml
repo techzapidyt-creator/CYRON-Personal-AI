@@ -1,7 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CYRON</string>
     <string name="assistant_service_label">CYRON Assistant</string>
-    <string name="accessibility_service_label">CYRON Hotword Bridge</string>
-    <string name="accessibility_service_description">Allows CYRON to detect the wake word context and provide the owner-only hotword bridge. No screen content is read or stored.</string>
+    <string name="accessibility_service_label">CYRON Screen Control</string>
+    <string name="accessibility_service_description">Lets the owner drive CYRON screen actions through the accessibility API: Back, Home, Recents, Notifications, Quick Settings, scrolling, tapping a visible label and typing into the focused field. Screen content is read on demand only and is never uploaded.</string>
+    <string name="cyron_accessibility_description">Screen Control for CYRON: navigation, scrolling, tapping visible labels and typing into the focused field. Content is read on demand only, never uploaded.</string>
+    <string name="notification_listener_label">CYRON Notifications</string>
 </resources>

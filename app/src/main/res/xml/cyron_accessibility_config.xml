@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Screen Control for CYRON.
+
+  Window content is read only while the owner is driving an on-device action
+  (navigation, scroll, tap by label, typing into the focused field). Nothing is
+  uploaded; events are logged to the local activity log at most.
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewClicked|typeViewFocused"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows|flagReportViewIds|flagIncludeNotImportantViews"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/cyron_accessibility_description"
+    android:notificationTimeout="100"
+    android:settingsActivity="com.cyron.UserInterface.MainActivity" />

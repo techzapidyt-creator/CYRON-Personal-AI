@@ -7,8 +7,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.cyron.CyronCore.CyronContainer
+import com.cyron.UserInterface.screens.CommunicationCenterScreen
 import com.cyron.UserInterface.screens.DashboardScreen
+import com.cyron.UserInterface.screens.DeviceCenterScreen
 import com.cyron.UserInterface.screens.DiagnosticsScreen
+import com.cyron.UserInterface.screens.FileManagerScreen
+import com.cyron.UserInterface.screens.MemoryCenterScreen
 import com.cyron.UserInterface.screens.ModelManagerScreen
 import com.cyron.UserInterface.screens.PrivacyScreen
 import com.cyron.UserInterface.screens.SecurityScreen
@@ -78,6 +82,10 @@ fun CyronNavGraph(
                 onOpenWakeWord = { navController.navigate(CyronRoutes.WAKE_WORD) },
                 onOpenVoiceIdentity = { navController.navigate(CyronRoutes.VOICE_IDENTITY) },
                 onOpenVoiceAssistant = { navController.navigate(CyronRoutes.VOICE_ASSISTANT) },
+                onOpenDeviceCenter = { navController.navigate(CyronRoutes.DEVICE_CENTER) },
+                onOpenCommunication = { navController.navigate(CyronRoutes.COMMUNICATION) },
+                onOpenFiles = { navController.navigate(CyronRoutes.FILES) },
+                onOpenMemory = { navController.navigate(CyronRoutes.MEMORY) },
             )
         }
 
@@ -128,6 +136,37 @@ fun CyronNavGraph(
 
         composable(CyronRoutes.VOICE_ASSISTANT) {
             VoiceAssistantCenterScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        // ------------------------------------------------------------ Step 3
+        composable(CyronRoutes.DEVICE_CENTER) {
+            DeviceCenterScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(CyronRoutes.COMMUNICATION) {
+            CommunicationCenterScreen(
+                container = container,
+                activity = activity,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(CyronRoutes.FILES) {
+            FileManagerScreen(
+                container = container,
+                activity = activity,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(CyronRoutes.MEMORY) {
+            MemoryCenterScreen(
                 container = container,
                 onBack = { navController.popBackStack() },
             )

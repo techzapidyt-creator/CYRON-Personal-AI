@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private const val DATASTORE_NAME = "cyron_settings"
@@ -24,24 +25,9 @@ class SettingsRepository(context: Context) {
 
     private val dataStore = context.applicationContext.cyronDataStore
 
-    val settings: Flow<AppSettings> = dataStore.data.map { prefs ->
-        AppSettings(
-            assistantName = prefs[Keys.ASSISTANT_NAME]?.takeIf { it.isNotBlank() }
-                ?: CyronConstants.DEFAULT_ASSISTANT_NAME,
-            wakeWord = prefs[Keys.WAKE_WORD]?.takeIf { it.isNotBlank() }
-                ?: CyronConstants.DEFAULT_WAKE_WORD,
-            voiceName = prefs[Keys.VOICE_NAME] ?: "",
-            pitch = (prefs[Keys.PITCH] ?: CyronConstants.DEFAULT_PITCH).coerceIn(0.5f, 2.0f),
-            speed = (prefs[Keys.SPEED] ?: CyronConstants.DEFAULT_SPEED).coerceIn(0.5f, 2.0f),
-            language = AppLanguage.fromStorage(prefs[Keys.LANGUAGE]),
-            sessionTimeoutSeconds = (prefs[Keys.SESSION_TIMEOUT]
-                ?: CyronConstants.DEFAULT_SESSION_TIMEOUT_SECONDS).coerceIn(
-                CyronConstants.MIN_SESSION_TIMEOUT_SECONDS,
-                CyronConstants.MAX_SESSION_TIMEOUT_SECONDS,
-            ),
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
-        )
-    }
+    val settings: Flow<AppSettings> = dataStore.data.map { prefs -> prefs.toSettings() }
+
+    suspend fun current(): AppSettings = dataStore.data.first().toSettings()
 
     suspend fun setAssistantName(value: String) = edit { prefs ->
         prefs[Keys.ASSISTANT_NAME] = value.trim().takeIf { it.isNotEmpty() }
@@ -72,6 +58,76 @@ class SettingsRepository(context: Context) {
         prefs[Keys.ONBOARDING_COMPLETED] = completed
     }
 
+    // ------------------------------------------------------------ Step 2 settings
+
+    suspend fun setWakeWordEnabled(enabled: Boolean) = edit { prefs ->
+        prefs[Keys.WAKE_WORD_ENABLED] = enabled
+    }
+
+    suspend fun setWakeWordSensitivity(value: Float) = edit { prefs ->
+        prefs[Keys.WAKE_WORD_SENSITIVITY] = value.coerceIn(0f, 1f)
+    }
+
+    suspend fun setWakeWordCooldownMs(value: Int) = edit { prefs ->
+        prefs[Keys.WAKE_WORD_COOLDOWN] = value.coerceIn(500, 8_000)
+    }
+
+    suspend fun setMicAutoStart(enabled: Boolean) = edit { prefs -> prefs[Keys.MIC_AUTO_START] = enabled }
+
+    suspend fun setSpeakerThreshold(value: Float) = edit { prefs ->
+        prefs[Keys.SPEAKER_THRESHOLD] = value.coerceIn(
+            CyronConstants.MIN_SPEAKER_THRESHOLD,
+            CyronConstants.MAX_SPEAKER_THRESHOLD,
+        )
+    }
+
+    suspend fun setVoiceProfile(enrolled: Boolean, sampleCount: Int) = edit { prefs ->
+        prefs[Keys.VOICE_PROFILE_ENROLLED] = enrolled
+        prefs[Keys.VOICE_SAMPLE_COUNT] = sampleCount
+    }
+
+    suspend fun setAsrModelId(value: String) = edit { prefs -> prefs[Keys.ASR_MODEL_ID] = value }
+
+    suspend fun setKwsModelId(value: String) = edit { prefs -> prefs[Keys.KWS_MODEL_ID] = value }
+
+    suspend fun setTtsModelId(value: String) = edit { prefs -> prefs[Keys.TTS_MODEL_ID] = value }
+
+    suspend fun setSpeakerModelId(value: String) = edit { prefs -> prefs[Keys.SPEAKER_MODEL_ID] = value }
+
+    private fun Preferences.toSettings() = AppSettings(
+        assistantName = this[Keys.ASSISTANT_NAME]?.takeIf { it.isNotBlank() }
+            ?: CyronConstants.DEFAULT_ASSISTANT_NAME,
+        wakeWord = this[Keys.WAKE_WORD]?.takeIf { it.isNotBlank() }
+            ?: CyronConstants.DEFAULT_WAKE_WORD,
+        voiceName = this[Keys.VOICE_NAME] ?: "",
+        pitch = (this[Keys.PITCH] ?: CyronConstants.DEFAULT_PITCH).coerceIn(0.5f, 2.0f),
+        speed = (this[Keys.SPEED] ?: CyronConstants.DEFAULT_SPEED).coerceIn(0.5f, 2.0f),
+        language = AppLanguage.fromStorage(this[Keys.LANGUAGE]),
+        sessionTimeoutSeconds = (this[Keys.SESSION_TIMEOUT]
+            ?: CyronConstants.DEFAULT_SESSION_TIMEOUT_SECONDS).coerceIn(
+            CyronConstants.MIN_SESSION_TIMEOUT_SECONDS,
+            CyronConstants.MAX_SESSION_TIMEOUT_SECONDS,
+        ),
+        onboardingCompleted = this[Keys.ONBOARDING_COMPLETED] ?: false,
+        wakeWordEnabled = this[Keys.WAKE_WORD_ENABLED] ?: true,
+        wakeWordSensitivity = (this[Keys.WAKE_WORD_SENSITIVITY]
+            ?: CyronConstants.DEFAULT_WAKE_WORD_SENSITIVITY).coerceIn(0f, 1f),
+        wakeWordCooldownMs = (this[Keys.WAKE_WORD_COOLDOWN]
+            ?: CyronConstants.DEFAULT_WAKE_WORD_COOLDOWN_MS).coerceIn(500, 8_000),
+        micAutoStart = this[Keys.MIC_AUTO_START] ?: true,
+        speakerThreshold = (this[Keys.SPEAKER_THRESHOLD]
+            ?: CyronConstants.DEFAULT_SPEAKER_THRESHOLD).coerceIn(
+            CyronConstants.MIN_SPEAKER_THRESHOLD,
+            CyronConstants.MAX_SPEAKER_THRESHOLD,
+        ),
+        voiceProfileEnrolled = this[Keys.VOICE_PROFILE_ENROLLED] ?: false,
+        voiceSampleCount = this[Keys.VOICE_SAMPLE_COUNT] ?: 0,
+        asrModelId = this[Keys.ASR_MODEL_ID] ?: "",
+        kwsModelId = this[Keys.KWS_MODEL_ID] ?: "",
+        ttsModelId = this[Keys.TTS_MODEL_ID] ?: "",
+        speakerModelId = this[Keys.SPEAKER_MODEL_ID] ?: "",
+    )
+
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
         dataStore.edit { prefs -> block(prefs) }
     }
@@ -85,5 +141,17 @@ class SettingsRepository(context: Context) {
         val LANGUAGE = stringPreferencesKey("language")
         val SESSION_TIMEOUT = intPreferencesKey("session_timeout")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+
+        val WAKE_WORD_ENABLED = booleanPreferencesKey("wake_word_enabled")
+        val WAKE_WORD_SENSITIVITY = floatPreferencesKey("wake_word_sensitivity")
+        val WAKE_WORD_COOLDOWN = intPreferencesKey("wake_word_cooldown")
+        val MIC_AUTO_START = booleanPreferencesKey("mic_auto_start")
+        val SPEAKER_THRESHOLD = floatPreferencesKey("speaker_threshold")
+        val VOICE_PROFILE_ENROLLED = booleanPreferencesKey("voice_profile_enrolled")
+        val VOICE_SAMPLE_COUNT = intPreferencesKey("voice_sample_count")
+        val ASR_MODEL_ID = stringPreferencesKey("asr_model_id")
+        val KWS_MODEL_ID = stringPreferencesKey("kws_model_id")
+        val TTS_MODEL_ID = stringPreferencesKey("tts_model_id")
+        val SPEAKER_MODEL_ID = stringPreferencesKey("speaker_model_id")
     }
 }

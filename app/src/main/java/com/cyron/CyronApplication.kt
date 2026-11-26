@@ -18,6 +18,7 @@ class CyronApplication : Application() {
     override fun onTerminate() {
         container.voiceInputController.release()
         container.ttsController.shutdown()
+        container.releaseVoiceEngines()
         super.onTerminate()
     }
 }

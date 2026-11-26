@@ -24,7 +24,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.NetworkCheck
@@ -76,6 +79,10 @@ fun DashboardScreen(
     onOpenPrivacy: () -> Unit,
     onOpenSecurity: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenModels: () -> Unit,
+    onOpenWakeWord: () -> Unit,
+    onOpenVoiceIdentity: () -> Unit,
+    onOpenVoiceAssistant: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
         factory = CyronViewModelFactory(container),
@@ -269,6 +276,10 @@ fun DashboardScreen(
             QuickAction("Firewall", Icons.Rounded.NetworkCheck, SignalGreen, onOpenPrivacy),
             QuickAction("Security", Icons.Rounded.Shield, NeonMagenta, onOpenSecurity),
             QuickAction("Lock CYRON", Icons.Rounded.Lock, TextSecondary, onOpenSecurity),
+            QuickAction("Models", Icons.Rounded.FolderOpen, NeonCyan, onOpenModels),
+            QuickAction("Wake word", Icons.Rounded.Mic, NeonViolet, onOpenWakeWord),
+            QuickAction("Voice ID", Icons.Rounded.Fingerprint, SignalGreen, onOpenVoiceIdentity),
+            QuickAction("Assistant", Icons.Rounded.GraphicEq, NeonMagenta, onOpenVoiceAssistant),
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(quickActions) { action ->

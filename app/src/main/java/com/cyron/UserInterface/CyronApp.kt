@@ -45,12 +45,14 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.rememberNavController
 import com.cyron.CyronCore.CyronContainer
+import com.cyron.CyronCore.VoiceAction
 import com.cyron.PrivacyEngine.NetworkApprovalRequest
 import com.cyron.SecurityEngine.BiometricGate
 import com.cyron.SecurityEngine.SecurityState
 import com.cyron.UserInterface.components.DecisionBadge
 import com.cyron.UserInterface.components.NeonButton
 import com.cyron.UserInterface.navigation.CyronNavGraph
+import com.cyron.UserInterface.navigation.CyronRoutes
 import com.cyron.UserInterface.theme.AmoledBlack
 import com.cyron.UserInterface.theme.BorderSubtle
 import com.cyron.UserInterface.theme.NeonCyan
@@ -68,6 +70,26 @@ fun CyronApp(container: CyronContainer, activity: FragmentActivity) {
     val navController = rememberNavController()
     val securityState by container.securityEngine.state.collectAsStateWithLifecycle()
     val pendingRequest by container.privacyEngine.pendingRequest.collectAsStateWithLifecycle()
+    val voiceSession by container.voiceRuntime.state.collectAsStateWithLifecycle()
+
+    // Spoken commands navigate the app, exactly like tapping a card.
+    LaunchedEffect(navController) {
+        container.voiceRuntime.actions.collect { action ->
+            val route = when (action) {
+                VoiceAction.OPEN_MODELS -> CyronRoutes.MODELS
+                VoiceAction.OPEN_WAKE_WORD -> CyronRoutes.WAKE_WORD
+                VoiceAction.OPEN_VOICE_IDENTITY -> CyronRoutes.VOICE_IDENTITY
+                VoiceAction.OPEN_VOICE_ASSISTANT -> CyronRoutes.VOICE_ASSISTANT
+                VoiceAction.OPEN_SETTINGS -> CyronRoutes.SETTINGS
+                VoiceAction.OPEN_PRIVACY -> CyronRoutes.PRIVACY
+                VoiceAction.OPEN_SECURITY -> CyronRoutes.SECURITY
+                else -> null
+            }
+            route?.let { target ->
+                navController.navigate(target) { launchSingleTop = true }
+            }
+        }
+    }
 
     LaunchedEffect(securityState.isLocked) {
         if (securityState.isLocked) container.privacyEngine.resetToOffline()
@@ -108,6 +130,74 @@ fun CyronApp(container: CyronContainer, activity: FragmentActivity) {
             onDeny = { container.privacyEngine.denyPending() },
         )
     }
+
+    if (voiceSession.awaitingBiometric) {
+        VoiceBiometricFallbackDialog(
+            activity = activity,
+            similarity = voiceSession.pendingSimilarity,
+            reason = voiceSession.biometricReason,
+            onResolved = { approved -> container.voiceRuntime.resolveBiometricFallback(approved) },
+        )
+    }
+}
+
+/**
+ * Voice Identity fallback: when a speaker is neither confidently verified nor
+ * clearly rejected, CYRON asks for BiometricPrompt instead of guessing.
+ */
+@Composable
+private fun VoiceBiometricFallbackDialog(
+    activity: FragmentActivity,
+    similarity: Float,
+    reason: String,
+    onResolved: (Boolean) -> Unit,
+) {
+    val biometricGate = remember(activity) { BiometricGate(activity) }
+
+    AlertDialog(
+        onDismissRequest = { onResolved(false) },
+        containerColor = SurfaceElevated,
+        titleContentColor = TextPrimary,
+        textContentColor = TextSecondary,
+        icon = { Icon(Icons.Rounded.Fingerprint, contentDescription = null, tint = SignalAmber) },
+        title = { Text("Confirm it's you") },
+        text = {
+            Column {
+                Text(
+                    text = "The voice does not clearly match the enrolled owner (${"%.2f".format(similarity)}).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                )
+                if (reason.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(reason, style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    text = "Confirm with BiometricPrompt to continue, or cancel to ignore the command.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = NeonCyan,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    biometricGate.authenticate(
+                        onSuccess = { onResolved(true) },
+                        onFailure = { onResolved(false) },
+                    )
+                },
+            ) {
+                Text("Use biometrics", color = SignalGreen)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onResolved(false) }) {
+                Text("Cancel", color = SignalRed)
+            }
+        },
+    )
 }
 
 @Composable

@@ -22,7 +22,28 @@ data class AppSettings(
     val language: AppLanguage = AppLanguage.ENGLISH,
     val sessionTimeoutSeconds: Int = CyronConstants.DEFAULT_SESSION_TIMEOUT_SECONDS,
     val onboardingCompleted: Boolean = false,
-)
+
+    // Step 2 — always-on voice pipeline
+    val wakeWordEnabled: Boolean = true,
+    val wakeWordSensitivity: Float = CyronConstants.DEFAULT_WAKE_WORD_SENSITIVITY,
+    val wakeWordCooldownMs: Int = CyronConstants.DEFAULT_WAKE_WORD_COOLDOWN_MS,
+    val micAutoStart: Boolean = true,
+
+    // Step 2 — voice identity
+    val speakerThreshold: Float = CyronConstants.DEFAULT_SPEAKER_THRESHOLD,
+    val voiceProfileEnrolled: Boolean = false,
+    val voiceSampleCount: Int = 0,
+
+    // Step 2 — owner-assigned offline models (empty = not assigned)
+    val asrModelId: String = "",
+    val kwsModelId: String = "",
+    val ttsModelId: String = "",
+    val speakerModelId: String = "",
+) {
+    /** Sherpa keyword-spotter threshold derived from the 0..1 sensitivity slider. */
+    val wakeWordThreshold: Float
+        get() = (0.45f - (wakeWordSensitivity.coerceIn(0f, 1f) * 0.35f)).coerceIn(0.05f, 0.6f)
+}
 
 /** Voice offered in the TTS Voice Studio. */
 data class VoiceOption(

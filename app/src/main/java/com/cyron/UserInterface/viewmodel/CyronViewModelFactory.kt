@@ -15,6 +15,10 @@ class CyronViewModelFactory(
         modelClass.isAssignableFrom(DiagnosticsViewModel::class.java) -> DiagnosticsViewModel(container) as T
         modelClass.isAssignableFrom(PrivacyViewModel::class.java) -> PrivacyViewModel(container) as T
         modelClass.isAssignableFrom(SecurityViewModel::class.java) -> SecurityViewModel(container) as T
+        modelClass.isAssignableFrom(ModelManagerViewModel::class.java) -> ModelManagerViewModel(container) as T
+        modelClass.isAssignableFrom(WakeWordViewModel::class.java) -> WakeWordViewModel(container) as T
+        modelClass.isAssignableFrom(VoiceIdentityViewModel::class.java) -> VoiceIdentityViewModel(container) as T
+        modelClass.isAssignableFrom(VoiceAssistantViewModel::class.java) -> VoiceAssistantViewModel(container) as T
         else -> throw IllegalArgumentException("Unknown CYRON view model: ${modelClass.name}")
     }
 }

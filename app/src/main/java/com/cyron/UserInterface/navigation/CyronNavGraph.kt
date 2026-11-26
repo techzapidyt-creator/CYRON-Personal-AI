@@ -9,10 +9,14 @@ import androidx.navigation.compose.composable
 import com.cyron.CyronCore.CyronContainer
 import com.cyron.UserInterface.screens.DashboardScreen
 import com.cyron.UserInterface.screens.DiagnosticsScreen
+import com.cyron.UserInterface.screens.ModelManagerScreen
 import com.cyron.UserInterface.screens.PrivacyScreen
 import com.cyron.UserInterface.screens.SecurityScreen
 import com.cyron.UserInterface.screens.SettingsScreen
 import com.cyron.UserInterface.screens.SplashScreen
+import com.cyron.UserInterface.screens.VoiceAssistantCenterScreen
+import com.cyron.UserInterface.screens.VoiceIdentityScreen
+import com.cyron.UserInterface.screens.WakeWordCenterScreen
 
 @Composable
 fun CyronNavGraph(
@@ -70,6 +74,10 @@ fun CyronNavGraph(
                 onOpenPrivacy = { navController.navigate(CyronRoutes.PRIVACY) },
                 onOpenSecurity = { navController.navigate(CyronRoutes.SECURITY) },
                 onOpenDiagnostics = { navController.navigate(CyronRoutes.DIAGNOSTICS) },
+                onOpenModels = { navController.navigate(CyronRoutes.MODELS) },
+                onOpenWakeWord = { navController.navigate(CyronRoutes.WAKE_WORD) },
+                onOpenVoiceIdentity = { navController.navigate(CyronRoutes.VOICE_IDENTITY) },
+                onOpenVoiceAssistant = { navController.navigate(CyronRoutes.VOICE_ASSISTANT) },
             )
         }
 
@@ -91,6 +99,36 @@ fun CyronNavGraph(
             SecurityScreen(
                 container = container,
                 activity = activity,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        // ------------------------------------------------------------ Step 2
+        composable(CyronRoutes.MODELS) {
+            ModelManagerScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(CyronRoutes.WAKE_WORD) {
+            WakeWordCenterScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+                onOpenSettings = { navController.navigate(CyronRoutes.SETTINGS) },
+            )
+        }
+
+        composable(CyronRoutes.VOICE_IDENTITY) {
+            VoiceIdentityScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(CyronRoutes.VOICE_ASSISTANT) {
+            VoiceAssistantCenterScreen(
+                container = container,
                 onBack = { navController.popBackStack() },
             )
         }

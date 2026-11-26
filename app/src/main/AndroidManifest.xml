@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Voice + hotword capture -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -8,6 +9,17 @@
 
     <!-- Android 13+ notification permission for status/foreground notices -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Step 2: always-on, battery-aware voice foreground service -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Model Manager reads owner-imported models from /Download/CYRON_Models.
+         The UI also supports a SAF folder picker when this is not granted. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
 
     <!-- Security / biometric gate -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -68,24 +80,54 @@
             </intent-filter>
         </activity>
 
-        <!-- Default Assistant role support -->
+        <!-- Step 2: Android Default Digital Assistant role -->
         <service
-            android:name=".CyronCore.CyronAssistantService"
+            android:name=".VoiceInteractionEngine.CyronVoiceInteractionService"
             android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION"
-            android:label="@string/assistant_service_label">
+            android:label="@string/assistant_service_label"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
             <meta-data
                 android:name="android.voice_interaction"
-                android:resource="@xml/assistant" />
+                android:resource="@xml/cyron_voice_interaction" />
             <intent-filter>
                 <action android:name="android.service.voice.VoiceInteractionService" />
             </intent-filter>
         </service>
 
         <service
-            android:name=".CyronCore.CyronSessionService"
+            android:name=".VoiceInteractionEngine.CyronVoiceInteractionSessionService"
             android:exported="false"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <!-- Mic foreground service: live notification + battery-aware rules -->
+        <service
+            android:name=".CyronCore.CyronForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="microphone"
+            android:stopWithTask="false" />
+
+        <!-- Quick Settings tile: quick trigger even while locked -->
+        <service
+            android:name=".CyronCore.CyronTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_cyron_foreground"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".CyronCore.CyronPowerStateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.ACTION_POWER_CONNECTED" />
+                <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
+                <action android:name="android.intent.action.SCREEN_ON" />
+                <action android:name="android.intent.action.SCREEN_OFF" />
+            </intent-filter>
+        </receiver>
 
         <!-- Accessibility check + shortcut onboarding -->
         <service

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CYRON</string>
+    <string name="assistant_service_label">CYRON Assistant</string>
+    <string name="accessibility_service_label">CYRON Hotword Bridge</string>
+    <string name="accessibility_service_description">Allows CYRON to detect the wake word context and provide the owner-only hotword bridge. No screen content is read or stored.</string>
+</resources>

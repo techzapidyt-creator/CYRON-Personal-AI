@@ -1,0 +1,20 @@
+package com.cyron.UserInterface.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.cyron.CyronCore.CyronContainer
+
+class CyronViewModelFactory(
+    private val container: CyronContainer,
+) : ViewModelProvider.Factory {
+
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
+        modelClass.isAssignableFrom(DashboardViewModel::class.java) -> DashboardViewModel(container) as T
+        modelClass.isAssignableFrom(SettingsViewModel::class.java) -> SettingsViewModel(container) as T
+        modelClass.isAssignableFrom(DiagnosticsViewModel::class.java) -> DiagnosticsViewModel(container) as T
+        modelClass.isAssignableFrom(PrivacyViewModel::class.java) -> PrivacyViewModel(container) as T
+        modelClass.isAssignableFrom(SecurityViewModel::class.java) -> SecurityViewModel(container) as T
+        else -> throw IllegalArgumentException("Unknown CYRON view model: ${modelClass.name}")
+    }
+}

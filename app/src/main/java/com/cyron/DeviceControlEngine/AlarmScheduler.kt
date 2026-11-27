@@ -43,7 +43,11 @@ class AlarmScheduler(context: Context) {
     /** Schedules a repeating-by-day alarm at [hour]:[minute]. */
     fun scheduleAlarm(id: Long, label: String, hour: Int, minute: Int): Boolean {
         val triggerAt = nextOccurrence(hour, minute)
-        return schedule(triggerAt, pendingIntent(id, KIND_ALARM, label, hour, minute), asAlarmClock = true)
+        return schedule(
+            triggerAt,
+            pendingIntent(id, CyronAlarmReceiver.KIND_ALARM, id, label, hour, minute),
+            asAlarmClock = true,
+        )
     }
 
     /** Schedules a one-shot timer that rings after [durationSeconds]. */
@@ -51,14 +55,16 @@ class AlarmScheduler(context: Context) {
         val delay = durationSeconds.coerceAtLeast(1) * 1000L
         return schedule(
             System.currentTimeMillis() + delay,
-            pendingIntent(id + TIMER_ID_OFFSET, KIND_TIMER, label, 0, 0),
+            pendingIntent(id + TIMER_ID_OFFSET, CyronAlarmReceiver.KIND_TIMER, id, label, 0, 0),
             asAlarmClock = false,
         )
     }
 
-    fun cancelAlarm(id: Long) = cancel(pendingIntent(id, KIND_ALARM, "", 0, 0))
+    fun cancelAlarm(id: Long) =
+        cancel(pendingIntent(id, CyronAlarmReceiver.KIND_ALARM, id, "", 0, 0))
 
-    fun cancelTimer(id: Long) = cancel(pendingIntent(id + TIMER_ID_OFFSET, KIND_TIMER, "", 0, 0))
+    fun cancelTimer(id: Long) =
+        cancel(pendingIntent(id + TIMER_ID_OFFSET, CyronAlarmReceiver.KIND_TIMER, id, "", 0, 0))
 
     private fun schedule(triggerAt: Long, pending: PendingIntent, asAlarmClock: Boolean): Boolean {
         val showIntent = PendingIntent.getActivity(
@@ -110,6 +116,7 @@ class AlarmScheduler(context: Context) {
     private fun pendingIntent(
         requestCode: Long,
         kind: String,
+        id: Long,
         label: String,
         hour: Int,
         minute: Int,
@@ -117,6 +124,7 @@ class AlarmScheduler(context: Context) {
         val intent = Intent(appContext, CyronAlarmReceiver::class.java)
             .setAction(CyronAlarmReceiver.ACTION_RING)
             .putExtra(CyronAlarmReceiver.EXTRA_KIND, kind)
+            .putExtra(CyronAlarmReceiver.EXTRA_ID, id)
             .putExtra(CyronAlarmReceiver.EXTRA_LABEL, label)
             .putExtra(CyronAlarmReceiver.EXTRA_HOUR, hour)
             .putExtra(CyronAlarmReceiver.EXTRA_MINUTE, minute)
@@ -129,9 +137,6 @@ class AlarmScheduler(context: Context) {
     }
 
     private companion object {
-        const val KIND_ALARM = "alarm"
-        const val KIND_TIMER = "timer"
-
         /** Keeps alarm and timer request codes from colliding. */
         const val TIMER_ID_OFFSET = 1_000_000L
         const val SHOW_REQUEST = 42

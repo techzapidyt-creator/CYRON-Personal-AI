@@ -166,6 +166,49 @@ class MemoryEngine(
         dao.deleteTimer(id)
     }
 
+    /** Called when an AlarmManager timer actually rings, so the UI stops showing it as running. */
+    suspend fun markTimerFired(id: Long) = io {
+        dao.setTimerRunning(id, false)
+        loggingEngine.log(LogCategory.SYSTEM, "Timer $id fired and was marked stopped")
+    }
+
+    /**
+     * Re-arms everything Android forgot across a reboot: enabled alarms are
+     * scheduled for their next occurrence, running timers keep only their
+     * remaining time, and timers whose deadline passed while the phone was off
+     * are marked stopped instead of ringing immediately.
+     *
+     * Returns how many events were re-armed.
+     */
+    suspend fun reschedulePendingEvents(): Int = io {
+        val alarms = dao.enabledAlarms()
+        alarms.forEach { alarm ->
+            alarmScheduler.scheduleAlarm(alarm.id, alarm.label, alarm.hour, alarm.minute)
+        }
+
+        val timers = dao.runningTimers()
+        var restoredTimers = 0
+        timers.forEach { timer ->
+            val elapsedSeconds = (System.currentTimeMillis() - timer.startedAt) / 1000
+            val remaining = timer.durationSeconds - elapsedSeconds
+            if (remaining > 0) {
+                alarmScheduler.scheduleTimer(timer.id, timer.label, remaining.toInt())
+                restoredTimers++
+            } else {
+                dao.setTimerRunning(timer.id, false)
+            }
+        }
+
+        val total = alarms.size + restoredTimers
+        if (total > 0 || timers.isNotEmpty()) {
+            loggingEngine.log(
+                LogCategory.SYSTEM,
+                "AlarmManager restored after boot: ${alarms.size} alarm(s), $restoredTimers timer(s)",
+            )
+        }
+        total
+    }
+
     // ---------------------------------------------------------------- calendar
     suspend fun addCalendarEvent(
         title: String,

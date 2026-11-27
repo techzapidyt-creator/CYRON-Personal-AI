@@ -14,9 +14,14 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.cyron.R
 import com.cyron.UserInterface.MainActivity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Rings CYRON alarms and timers: high-importance notification, alarm sound and
@@ -73,7 +78,29 @@ class CyronAlarmReceiver : BroadcastReceiver() {
 
         runCatching { manager.notify(NOTIFICATION_ID, notification) }
 
+        if (kind == KIND_TIMER) {
+            markTimerStopped(context, intent.getLongExtra(EXTRA_ID, -1L))
+        }
+
         startRinging(context)
+    }
+
+    /**
+     * A fired timer is no longer running: clear the flag in the encrypted
+     * memory database so the Memory Center stops showing it as active.
+     */
+    private fun markTimerStopped(context: Context, timerId: Long) {
+        if (timerId <= 0L) return
+        val pending = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                AlarmLifecycle.markTimerStopped(context.applicationContext, timerId)
+            } catch (failure: Throwable) {
+                Log.w(TAG, "Could not mark timer $timerId stopped", failure)
+            } finally {
+                pending.finish()
+            }
+        }
     }
 
     private fun startRinging(context: Context) {
@@ -150,12 +177,14 @@ class CyronAlarmReceiver : BroadcastReceiver() {
         const val ACTION_RING = "com.cyron.action.ALARM_RING"
         const val ACTION_STOP = "com.cyron.action.ALARM_STOP"
         const val EXTRA_KIND = "kind"
+        const val EXTRA_ID = "id"
         const val EXTRA_LABEL = "label"
         const val EXTRA_HOUR = "hour"
         const val EXTRA_MINUTE = "minute"
         const val KIND_ALARM = "alarm"
         const val KIND_TIMER = "timer"
 
+        private const val TAG = "CyronAlarmReceiver"
         private const val CHANNEL_ID = "cyron_alarms"
         private const val NOTIFICATION_ID = 4101
         private const val REQUEST_OPEN = 7

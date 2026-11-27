@@ -162,6 +162,9 @@ interface MemoryDao {
     @Query("SELECT * FROM alarms WHERE id = :id")
     suspend fun alarm(id: Long): AlarmEntity?
 
+    @Query("SELECT * FROM alarms WHERE enabled = 1")
+    suspend fun enabledAlarms(): List<AlarmEntity>
+
     @Query("UPDATE alarms SET enabled = :enabled WHERE id = :id")
     suspend fun setAlarmEnabled(id: Long, enabled: Boolean)
 
@@ -177,6 +180,9 @@ interface MemoryDao {
 
     @Query("SELECT * FROM timers WHERE id = :id")
     suspend fun timer(id: Long): TimerEntity?
+
+    @Query("SELECT * FROM timers WHERE running = 1")
+    suspend fun runningTimers(): List<TimerEntity>
 
     @Query("UPDATE timers SET running = :running WHERE id = :id")
     suspend fun setTimerRunning(id: Long, running: Boolean)

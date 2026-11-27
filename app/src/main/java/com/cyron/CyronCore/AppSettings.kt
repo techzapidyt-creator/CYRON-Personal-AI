@@ -39,6 +39,15 @@ data class AppSettings(
     val kwsModelId: String = "",
     val ttsModelId: String = "",
     val speakerModelId: String = "",
+
+    // Step 4 — local llama.cpp intelligence
+    val llmModelId: String = "",
+    val llmContextSize: Int = 2048,
+    val llmTemperature: Float = 0.7f,
+    val llmTopP: Float = 0.95f,
+    val llmTopK: Int = 40,
+    val llmPersona: String = "jarvis",
+    val llmIdleTimeoutSeconds: Int = 180,
 ) {
     /** Sherpa keyword-spotter threshold derived from the 0..1 sensitivity slider. */
     val wakeWordThreshold: Float

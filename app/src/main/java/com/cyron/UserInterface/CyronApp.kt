@@ -91,6 +91,13 @@ fun CyronApp(container: CyronContainer, activity: FragmentActivity) {
         }
     }
 
+    // Spoken device commands can also open CYRON's own centers.
+    LaunchedEffect(navController) {
+        container.voiceRuntime.routes.collect { route ->
+            navController.navigate(route) { launchSingleTop = true }
+        }
+    }
+
     LaunchedEffect(securityState.isLocked) {
         if (securityState.isLocked) container.privacyEngine.resetToOffline()
     }

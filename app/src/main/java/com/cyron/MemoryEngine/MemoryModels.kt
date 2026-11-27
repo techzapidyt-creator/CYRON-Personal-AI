@@ -117,6 +117,9 @@ interface MemoryDao {
     @Query("SELECT * FROM memory_facts WHERE `key` LIKE '%' || :query || '%' OR value LIKE '%' || :query || '%' ORDER BY updatedAt DESC")
     suspend fun searchFacts(query: String): List<MemoryFactEntity>
 
+    @Query("SELECT * FROM memory_facts ORDER BY updatedAt DESC LIMIT :limit")
+    suspend fun recentFacts(limit: Int): List<MemoryFactEntity>
+
     @Insert
     suspend fun insertFact(fact: MemoryFactEntity): Long
 
@@ -156,6 +159,9 @@ interface MemoryDao {
     @Insert
     suspend fun insertAlarm(alarm: AlarmEntity): Long
 
+    @Query("SELECT * FROM alarms WHERE id = :id")
+    suspend fun alarm(id: Long): AlarmEntity?
+
     @Query("UPDATE alarms SET enabled = :enabled WHERE id = :id")
     suspend fun setAlarmEnabled(id: Long, enabled: Boolean)
 
@@ -168,6 +174,9 @@ interface MemoryDao {
 
     @Insert
     suspend fun insertTimer(timer: TimerEntity): Long
+
+    @Query("SELECT * FROM timers WHERE id = :id")
+    suspend fun timer(id: Long): TimerEntity?
 
     @Query("UPDATE timers SET running = :running WHERE id = :id")
     suspend fun setTimerRunning(id: Long, running: Boolean)
@@ -221,6 +230,9 @@ interface MemoryDao {
     // ------------------------------------------------------------- conversation
     @Query("SELECT * FROM conversation_turns ORDER BY createdAt DESC LIMIT 200")
     fun conversation(): Flow<List<ConversationEntity>>
+
+    @Query("SELECT * FROM conversation_turns ORDER BY createdAt DESC LIMIT :limit")
+    suspend fun recentTurns(limit: Int): List<ConversationEntity>
 
     @Insert
     suspend fun insertConversationTurn(turn: ConversationEntity): Long

@@ -94,6 +94,30 @@ class SettingsRepository(context: Context) {
 
     suspend fun setSpeakerModelId(value: String) = edit { prefs -> prefs[Keys.SPEAKER_MODEL_ID] = value }
 
+    // ------------------------------------------------------------ Step 4 settings
+
+    suspend fun setLlmModelId(value: String) = edit { prefs -> prefs[Keys.LLM_MODEL_ID] = value }
+
+    suspend fun setLlmContextSize(value: Int) = edit { prefs ->
+        prefs[Keys.LLM_CONTEXT] = value.coerceIn(512, 8192)
+    }
+
+    suspend fun setLlmTemperature(value: Float) = edit { prefs ->
+        prefs[Keys.LLM_TEMPERATURE] = value.coerceIn(0f, 2f)
+    }
+
+    suspend fun setLlmTopP(value: Float) = edit { prefs ->
+        prefs[Keys.LLM_TOP_P] = value.coerceIn(0.1f, 1f)
+    }
+
+    suspend fun setLlmTopK(value: Int) = edit { prefs -> prefs[Keys.LLM_TOP_K] = value.coerceIn(1, 100) }
+
+    suspend fun setLlmPersona(value: String) = edit { prefs -> prefs[Keys.LLM_PERSONA] = value }
+
+    suspend fun setLlmIdleTimeout(seconds: Int) = edit { prefs ->
+        prefs[Keys.LLM_IDLE_TIMEOUT] = seconds.coerceIn(30, 1800)
+    }
+
     private fun Preferences.toSettings() = AppSettings(
         assistantName = this[Keys.ASSISTANT_NAME]?.takeIf { it.isNotBlank() }
             ?: CyronConstants.DEFAULT_ASSISTANT_NAME,
@@ -126,6 +150,13 @@ class SettingsRepository(context: Context) {
         kwsModelId = this[Keys.KWS_MODEL_ID] ?: "",
         ttsModelId = this[Keys.TTS_MODEL_ID] ?: "",
         speakerModelId = this[Keys.SPEAKER_MODEL_ID] ?: "",
+        llmModelId = this[Keys.LLM_MODEL_ID] ?: "",
+        llmContextSize = (this[Keys.LLM_CONTEXT] ?: 2048).coerceIn(512, 8192),
+        llmTemperature = (this[Keys.LLM_TEMPERATURE] ?: 0.7f).coerceIn(0f, 2f),
+        llmTopP = (this[Keys.LLM_TOP_P] ?: 0.95f).coerceIn(0.1f, 1f),
+        llmTopK = (this[Keys.LLM_TOP_K] ?: 40).coerceIn(1, 100),
+        llmPersona = this[Keys.LLM_PERSONA] ?: "jarvis",
+        llmIdleTimeoutSeconds = (this[Keys.LLM_IDLE_TIMEOUT] ?: 180).coerceIn(30, 1800),
     )
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {
@@ -153,5 +184,13 @@ class SettingsRepository(context: Context) {
         val KWS_MODEL_ID = stringPreferencesKey("kws_model_id")
         val TTS_MODEL_ID = stringPreferencesKey("tts_model_id")
         val SPEAKER_MODEL_ID = stringPreferencesKey("speaker_model_id")
+
+        val LLM_MODEL_ID = stringPreferencesKey("llm_model_id")
+        val LLM_CONTEXT = intPreferencesKey("llm_context_size")
+        val LLM_TEMPERATURE = floatPreferencesKey("llm_temperature")
+        val LLM_TOP_P = floatPreferencesKey("llm_top_p")
+        val LLM_TOP_K = intPreferencesKey("llm_top_k")
+        val LLM_PERSONA = stringPreferencesKey("llm_persona")
+        val LLM_IDLE_TIMEOUT = intPreferencesKey("llm_idle_timeout")
     }
 }

@@ -3,6 +3,7 @@ package com.cyron.DeviceControlEngine
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import java.text.Normalizer
 import java.util.Locale
 
 data class InstalledApp(
@@ -43,9 +44,26 @@ class AppManager(context: Context) {
                         android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0,
                 )
             }
-            .distinctBy { it.packageName }
+            .let(::dedupeByPackage)
             .sortedBy { it.label.lowercase(Locale.US) }
         return cache
+    }
+
+    /**
+     * A package can expose more than one launcher activity, so the resolver
+     * returns the same app several times. Keep exactly one entry per package
+     * (case-insensitively) so nothing is ever double-counted.
+     */
+    private fun dedupeByPackage(apps: List<InstalledApp>): List<InstalledApp> {
+        val unique = LinkedHashMap<String, InstalledApp>()
+        apps.forEach { app ->
+            val key = app.packageName.lowercase(Locale.US)
+            val existing = unique[key]
+            if (existing == null || (existing.hindiLabel == null && app.hindiLabel != null)) {
+                unique[key] = app
+            }
+        }
+        return unique.values.toList()
     }
 
     fun search(query: String, limit: Int = 40): List<InstalledApp> {
@@ -53,19 +71,11 @@ class AppManager(context: Context) {
         val needle = query.trim()
         if (needle.isEmpty()) return apps.take(limit)
 
-        val english = HindiGlossary.expand(needle).map { it.lowercase(Locale.US) }
         return apps.asSequence()
-            .filter { app ->
-                val label = app.label.lowercase(Locale.US)
-                val hindi = app.hindiLabel.orEmpty()
-                english.any { term ->
-                    label.contains(term) ||
-                        app.packageName.lowercase(Locale.US).contains(term) ||
-                        (hindi.isNotEmpty() && (hindi.contains(needle) || hindi.contains(term)))
-                } || hindi.contains(needle)
-            }
+            .filter { app -> AppNameMatcher.matches(app, needle) }
             .take(limit)
             .toList()
+            .let(::dedupeByPackage)
     }
 
     fun launch(packageName: String): Boolean {
@@ -79,6 +89,50 @@ class AppManager(context: Context) {
 
     fun isInstalled(packageName: String): Boolean =
         runCatching { packageManager.getPackageInfo(packageName, 0) }.isSuccess
+}
+
+/**
+ * Whole-word matcher used by [AppManager.search].
+ *
+ * An app matches only when the query is a whole word of its English label, a
+ * segment of its package name, or an exact match of the app's Hindi alias (the
+ * alias produced for it, or the glossary translation of a Hindi query).
+ *
+ * Substring tests are intentionally gone: the old filter compared the raw
+ * Hindi needle with `hindiLabel.contains(...)`, so any alias sharing a
+ * fragment (e.g. "फ़ोन" inside "फ़ोनपे") pulled unrelated apps in.
+ */
+object AppNameMatcher {
+
+    private val wordSeparators = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+
+    fun matches(app: InstalledApp, query: String): Boolean {
+        val english = mutableSetOf<String>()
+        val hindi = mutableSetOf<String>()
+        HindiGlossary.expand(query.trim()).forEach { term ->
+            val normalized = HindiGlossary.normalize(term)
+            if (normalized.isEmpty()) return@forEach
+            if (HindiGlossary.isHindi(normalized)) hindi += normalized else english += normalized
+        }
+        if (english.isEmpty() && hindi.isEmpty()) return false
+
+        val labelWords = words(app.label)
+        val packageWords = words(app.packageName)
+        if (english.any { term -> labelWords.contains(term) || packageWords.contains(term) }) {
+            return true
+        }
+
+        val alias = app.hindiLabel?.let(HindiGlossary::normalize) ?: return false
+        if (alias.isEmpty()) return false
+        val aliasWords = words(alias)
+        return hindi.any { term -> alias == term || aliasWords.contains(term) }
+    }
+
+    private fun words(text: String): Set<String> =
+        HindiGlossary.normalize(text)
+            .split(wordSeparators)
+            .filter { it.isNotEmpty() }
+            .toSet()
 }
 
 /** Small bilingual glossary so the owner can search apps in Hindi or Hinglish. */
@@ -139,18 +193,40 @@ object HindiGlossary {
         "फोनपे" to "phonepe",
     )
 
+    private val nonWord = Regex("[^\\p{L}\\p{M}\\p{N}]+")
+    private val devanagari = Regex("[\\u0900-\\u097F]")
+
+    fun isHindi(text: String): Boolean = devanagari.containsMatchIn(text)
+
+    /**
+     * Case-folds and strips nukta/joiner marks so "फोन" and "फ़ोन" compare
+     * equal, keeping comparisons consistent across keyboards.
+     */
+    fun normalize(text: String): String {
+        val stripped = Normalizer.normalize(text, Normalizer.Form.NFD)
+            .replace("\u093C", "")
+            .replace("\u200C", "")
+            .replace("\u200D", "")
+        return Normalizer.normalize(stripped, Normalizer.Form.NFC)
+            .lowercase(Locale.US)
+            .trim()
+    }
+
     fun hindiNameFor(label: String, packageName: String): String? {
-        val haystack = "$label $packageName".lowercase(Locale.US)
+        val labelText = normalize(label).replace(nonWord, " ")
+        val packageText = normalize(packageName).replace(nonWord, " ")
+        val haystack = " $labelText $packageText "
         return appNames.entries.firstOrNull { (english, _) ->
-            haystack.contains(english)
+            haystack.contains(" $english ")
         }?.value
     }
 
     /** Expands a Hindi/Hinglish query into English search terms. */
     fun expand(query: String): List<String> {
         val terms = mutableListOf(query)
+        val normalizedQuery = normalize(query)
         keywords.forEach { (hindi, english) ->
-            if (query.contains(hindi)) terms += english
+            if (normalizedQuery.contains(normalize(hindi))) terms += english
         }
         return terms.distinct()
     }

@@ -13,7 +13,7 @@ jobs:
   build:
     name: Assemble Debug & Signed Release APKs
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
@@ -32,6 +32,14 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x gradlew
+
+      # Step 4 compiles the vendored llama.cpp JNI library, which needs the NDK
+      # and CMake versions pinned in app/build.gradle.kts.
+      - name: Install Android NDK and CMake
+        run: |
+          SDKMAN=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
+          yes | "$SDKMAN" --install "ndk;26.1.10909125" "cmake;3.22.1"
+          echo "ndk.dir=$ANDROID_HOME/ndk/26.1.10909125" >> "$GITHUB_ENV"
 
       - name: Generate release keystore
         run: |

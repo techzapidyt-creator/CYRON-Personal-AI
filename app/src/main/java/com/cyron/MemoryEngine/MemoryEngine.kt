@@ -2,6 +2,7 @@ package com.cyron.MemoryEngine
 
 import android.content.Context
 import android.util.Base64
+import com.cyron.DeviceControlEngine.AlarmScheduler
 import com.cyron.LoggingEngine.LogCategory
 import com.cyron.LoggingEngine.LoggingEngine
 import com.cyron.SecurityEngine.KeystoreVault
@@ -43,6 +44,7 @@ class MemoryEngine(
     context: Context,
     vault: KeystoreVault,
     private val loggingEngine: LoggingEngine,
+    private val alarmScheduler: AlarmScheduler = AlarmScheduler(context.applicationContext),
 ) {
 
     private val appContext = context.applicationContext
@@ -84,6 +86,9 @@ class MemoryEngine(
 
     suspend fun searchFacts(query: String): List<MemoryFactEntity> = io { dao.searchFacts(query) }
 
+    /** Newest facts, used to ground local AI replies without a keyword hit. */
+    suspend fun recentFacts(limit: Int = 12): List<MemoryFactEntity> = io { dao.recentFacts(limit) }
+
     suspend fun deleteFact(id: Long) = io { dao.deleteFact(id) }
 
     // ------------------------------------------------------------------ notes
@@ -106,27 +111,60 @@ class MemoryEngine(
 
     // ----------------------------------------------------------------- alarms
     suspend fun addAlarm(label: String, hour: Int, minute: Int): Long = io {
-        dao.insertAlarm(AlarmEntity(label = label.trim(), hour = hour, minute = minute))
+        val id = dao.insertAlarm(AlarmEntity(label = label.trim(), hour = hour, minute = minute))
+        alarmScheduler.scheduleAlarm(id, label.trim(), hour, minute)
+        loggingEngine.log(
+            LogCategory.SYSTEM,
+            "Alarm scheduled with AlarmManager (%02d:%02d)".format(hour, minute),
+        )
+        id
     }
 
-    suspend fun setAlarmEnabled(id: Long, enabled: Boolean) = io { dao.setAlarmEnabled(id, enabled) }
+    suspend fun setAlarmEnabled(id: Long, enabled: Boolean) = io {
+        dao.setAlarmEnabled(id, enabled)
+        val alarm = dao.alarm(id)
+        if (enabled && alarm != null) {
+            alarmScheduler.scheduleAlarm(alarm.id, alarm.label, alarm.hour, alarm.minute)
+        } else {
+            alarmScheduler.cancelAlarm(id)
+        }
+    }
 
-    suspend fun deleteAlarm(id: Long) = io { dao.deleteAlarm(id) }
+    suspend fun deleteAlarm(id: Long) = io {
+        alarmScheduler.cancelAlarm(id)
+        dao.deleteAlarm(id)
+    }
 
     // ----------------------------------------------------------------- timers
     suspend fun addTimer(label: String, durationSeconds: Int): Long = io {
-        dao.insertTimer(
+        val id = dao.insertTimer(
             TimerEntity(
                 label = label.trim(),
                 durationSeconds = durationSeconds,
                 running = true,
             ),
         )
+        alarmScheduler.scheduleTimer(id, label.trim(), durationSeconds)
+        loggingEngine.log(LogCategory.SYSTEM, "Timer scheduled with AlarmManager (${durationSeconds}s)")
+        id
     }
 
-    suspend fun setTimerRunning(id: Long, running: Boolean) = io { dao.setTimerRunning(id, running) }
+    suspend fun setTimerRunning(id: Long, running: Boolean) = io {
+        dao.setTimerRunning(id, running)
+        val timer = dao.timer(id)
+        if (running && timer != null) {
+            val elapsed = (System.currentTimeMillis() - timer.startedAt) / 1000
+            val remaining = (timer.durationSeconds - elapsed).toInt().coerceAtLeast(1)
+            alarmScheduler.scheduleTimer(id, timer.label, remaining)
+        } else {
+            alarmScheduler.cancelTimer(id)
+        }
+    }
 
-    suspend fun deleteTimer(id: Long) = io { dao.deleteTimer(id) }
+    suspend fun deleteTimer(id: Long) = io {
+        alarmScheduler.cancelTimer(id)
+        dao.deleteTimer(id)
+    }
 
     // ---------------------------------------------------------------- calendar
     suspend fun addCalendarEvent(
@@ -197,8 +235,12 @@ class MemoryEngine(
 
     // ------------------------------------------------------------- conversation
     suspend fun recordTurn(role: String, text: String) = io {
-        dao.insertConversationTurn(ConversationEntity(role = role, text = text))
+        dao.insertConversationTurn(ConversationEntity(role = role, text = text.trim()))
     }
+
+    /** Oldest-first turns for prompt grounding (the DAO returns newest first). */
+    suspend fun recentTurns(limit: Int = 12): List<ConversationEntity> =
+        io { dao.recentTurns(limit).asReversed() }
 
     suspend fun clearConversation() = io { dao.clearConversation() }
 

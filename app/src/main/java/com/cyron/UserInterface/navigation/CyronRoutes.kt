@@ -19,4 +19,10 @@ object CyronRoutes {
     const val COMMUNICATION = "communication"
     const val FILES = "files"
     const val MEMORY = "memory"
+
+    // Step 4 — local AI intelligence
+    const val AI_CENTER = "ai_center"
+    const val AI_CHAT = "ai_chat"
+    const val AI_PERSONAS = "ai_personas"
+    const val AI_PLANNER = "ai_planner"
 }

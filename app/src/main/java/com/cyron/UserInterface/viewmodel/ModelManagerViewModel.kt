@@ -27,6 +27,7 @@ data class ModelManagerUiState(
     val kwsModelId: String = "",
     val ttsModelId: String = "",
     val speakerModelId: String = "",
+    val llmModelId: String = "",
 )
 
 class ModelManagerViewModel(private val container: CyronContainer) : ViewModel() {
@@ -44,6 +45,7 @@ class ModelManagerViewModel(private val container: CyronContainer) : ViewModel()
                         kwsModelId = settings.kwsModelId,
                         ttsModelId = settings.ttsModelId,
                         speakerModelId = settings.speakerModelId,
+                        llmModelId = settings.llmModelId,
                     )
                 }
             }

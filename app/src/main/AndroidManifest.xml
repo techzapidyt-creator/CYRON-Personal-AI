@@ -32,6 +32,11 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
+    <!-- Step 3: alarms and timers ring through AlarmManager -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Security / biometric gate -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.USE_FINGERPRINT" />
@@ -153,6 +158,17 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/cyron_accessibility_config" />
         </service>
+
+        <!-- Step 3: alarms and timers actually ring -->
+        <receiver
+            android:name=".DeviceControlEngine.CyronAlarmReceiver"
+            android:directBootAware="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.cyron.action.ALARM_RING" />
+                <action android:name="com.cyron.action.ALARM_STOP" />
+            </intent-filter>
+        </receiver>
 
         <!-- Step 3: authorized notification reading -->
         <service

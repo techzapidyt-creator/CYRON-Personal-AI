@@ -2,6 +2,7 @@ package com.cyron.CyronCore
 
 import android.content.Context
 import android.content.Intent
+import com.cyron.CommandProcessor.CommandProcessor
 import com.cyron.LoggingEngine.LogCategory
 import com.cyron.LoggingEngine.LoggingEngine
 import com.cyron.SpeechRecognitionEngine.SpeechRecognitionEngine
@@ -57,6 +58,7 @@ class CyronVoiceRuntime(
     private val identityEngine: VoiceIdentityEngine,
     private val wakeWordEngine: WakeWordEngine,
     private val loggingEngine: LoggingEngine,
+    private val commandProcessor: CommandProcessor,
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -66,6 +68,10 @@ class CyronVoiceRuntime(
 
     private val _actions = MutableSharedFlow<VoiceAction>(extraBufferCapacity = 4)
     val actions: SharedFlow<VoiceAction> = _actions.asSharedFlow()
+
+    /** Routes requested by spoken commands (AI centers, memory, device, …). */
+    private val _routes = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val routes: SharedFlow<String> = _routes.asSharedFlow()
 
     val wakeWordState: StateFlow<com.cyron.WakeWordEngine.WakeWordState> = wakeWordEngine.state
     val recognitionState = recognitionEngine.state
@@ -278,20 +284,20 @@ class CyronVoiceRuntime(
             VoiceVerification.NoProfile -> Unit
         }
 
-        val result = VoiceCommandRouter.route(outcome.text, settings)
+        // Tier 1 device commands run instantly; everything else is answered by
+        // the local llama.cpp model with RAG memory. Both persist the turn.
+        val result = commandProcessor.handle(outcome.text, source = source)
         _state.update { it.copy(status = AssistantStatus.EXECUTING) }
-        speak(result.spokenReply)
-        if (result.action != VoiceAction.NONE) {
-            _actions.emit(result.action)
-        }
-        if (result.action == VoiceAction.STOP_LISTENING) {
+        speak(result.reply)
+        if (result.stopListening) {
             stopVoiceSession()
             return
         }
+        result.route?.let { route -> _routes.emit(route) }
         finishTurn()
         loggingEngine.log(
             LogCategory.VOICE,
-            "Turn handled ($source): “${outcome.text}” → ${result.action.name}",
+            "Turn handled ($source): “${outcome.text}” → ${result.tier.name}",
         )
     }
 

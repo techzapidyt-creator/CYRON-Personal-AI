@@ -34,6 +34,11 @@ enum class ModelKind(val label: String, val folderName: String, val requirements
         label = "Voice activity",
         folderName = "vad",
         requirements = "A Silero or TEN VAD ONNX model.",
+    ),
+    LLM(
+        label = "Local AI model",
+        folderName = "llm",
+        requirements = "A quantized .gguf file (Q4_K_M recommended for 8 GB phones).",
     );
 
     companion object {
@@ -41,6 +46,12 @@ enum class ModelKind(val label: String, val folderName: String, val requirements
         fun infer(folderName: String): ModelKind? {
             val name = folderName.lowercase(Locale.US)
             return when {
+                name.contains("gguf") || name.contains("llm") ||
+                    name.contains("qwen") || name.contains("gemma") ||
+                    name.contains("smollm") || name.contains("tinyllama") ||
+                    name.contains("mistral") || name.contains("phi-") ||
+                    name.contains("deepseek") -> LLM
+
                 name.contains("kws") || name.contains("keyword") ||
                     name.contains("wake") || name.contains("hotword") -> KEYWORD_SPOTTER
 
@@ -119,6 +130,7 @@ data class ImportedModel(
     val hasLexicon: Boolean,
     val hasKeywords: Boolean,
     val hasOnnx: Boolean,
+    val hasGguf: Boolean = false,
 ) {
     val isUsable: Boolean
         get() = when (kind) {
@@ -127,6 +139,7 @@ data class ImportedModel(
             ModelKind.SPEAKER -> hasOnnx
             ModelKind.TTS -> hasOnnx && (hasTokens || hasLexicon)
             ModelKind.VAD -> hasOnnx
+            ModelKind.LLM -> hasGguf
         }
 
     val sizeLabel: String
@@ -138,7 +151,8 @@ data class ImportedModel(
 
     val missingHint: String?
         get() = when {
-            !hasOnnx -> "No .onnx model file found"
+            kind == ModelKind.LLM && !hasGguf -> "No .gguf model file found"
+            kind != ModelKind.LLM && !hasOnnx -> "No .onnx model file found"
             kind == ModelKind.KEYWORD_SPOTTER && !hasTokens -> "tokens.txt is required"
             kind == ModelKind.TTS && !hasTokens && !hasLexicon -> "tokens.txt or lexicon.txt is required"
             else -> null

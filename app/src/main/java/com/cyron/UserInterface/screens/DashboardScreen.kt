@@ -22,7 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.List
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Folder
@@ -91,6 +94,10 @@ fun DashboardScreen(
     onOpenCommunication: () -> Unit,
     onOpenFiles: () -> Unit,
     onOpenMemory: () -> Unit,
+    onOpenAICenter: () -> Unit,
+    onOpenAIChat: () -> Unit,
+    onOpenAIPersonas: () -> Unit,
+    onOpenAIPlanner: () -> Unit,
 ) {
     val viewModel: DashboardViewModel = viewModel(
         factory = CyronViewModelFactory(container),
@@ -292,6 +299,10 @@ fun DashboardScreen(
             QuickAction("Comms", Icons.Rounded.Message, SignalGreen, onOpenCommunication),
             QuickAction("Files", Icons.Rounded.Folder, NeonViolet, onOpenFiles),
             QuickAction("Memory", Icons.Rounded.Psychology, NeonMagenta, onOpenMemory),
+            QuickAction("AI core", Icons.Rounded.AutoAwesome, NeonCyan, onOpenAICenter),
+            QuickAction("AI chat", Icons.Rounded.Chat, NeonViolet, onOpenAIChat),
+            QuickAction("Persona", Icons.Rounded.Psychology, SignalGreen, onOpenAIPersonas),
+            QuickAction("Planner", Icons.Rounded.List, NeonMagenta, onOpenAIPlanner),
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(quickActions) { action ->

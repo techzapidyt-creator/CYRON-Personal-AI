@@ -58,7 +58,7 @@ class ModelManager(
     /** Copies every recognised model folder from the staging directory. */
     fun importFromStagingFolder(): ModelImportResult {
         val candidates = stagingCandidates()
-        if (candidates.isEmpty()) {
+        if (candidates.isEmpty() && stagingGgufFiles().isEmpty()) {
             return ModelImportResult(
                 message = "No model folders found in ${publicStagingFolder().absolutePath}",
             )
@@ -69,6 +69,9 @@ class ModelManager(
             val result = importDirectory(dir)
             if (result != null) imported += result else rejected += dir.name
         }
+        val ggufResult = importLooseGgufFromStaging()
+        imported += ggufResult.imported
+        rejected += ggufResult.rejected
         return finish(imported, rejected)
     }
 
@@ -156,8 +159,92 @@ class ModelManager(
             ModelKind.SPEAKER -> settingsRepository.setSpeakerModelId(id)
             ModelKind.TTS -> settingsRepository.setTtsModelId(id)
             ModelKind.VAD -> Unit
+            ModelKind.LLM -> settingsRepository.setLlmModelId(id)
         }
     }
+
+    // ------------------------------------------------------------ Step 4: GGUF
+
+    /** The .gguf weight file inside an imported local-AI model folder. */
+    fun ggufFile(id: String): File? {
+        val model = find(id) ?: return null
+        val directory = File(model.path)
+        if (!directory.isDirectory) return null
+        return directory.walkTopDown()
+            .filter { it.isFile && it.extension.equals("gguf", ignoreCase = true) }
+            .maxByOrNull { it.length() }
+    }
+
+    fun ggufModels(): List<ImportedModel> = installed(ModelKind.LLM).filter { it.hasGguf }
+
+    /** Imports one .gguf file chosen through the SAF picker. */
+    fun importGgufFile(uri: Uri, displayName: String? = null): ModelImportResult {
+        val name = displayName?.takeIf { it.isNotBlank() } ?: queryDisplayName(uri) ?: "model.gguf"
+        if (!name.endsWith(".gguf", ignoreCase = true)) {
+            return ModelImportResult(message = "Choose a .gguf model file")
+        }
+        val folder = File(modelsRoot, ModelKind.LLM.folderName + "/" + sanitize(name.removeSuffix(".gguf")))
+        if (!folder.exists() && !folder.mkdirs()) {
+            return ModelImportResult(message = "Could not create ${folder.absolutePath}")
+        }
+        val target = File(folder, sanitize(name))
+        val copied = runCatching {
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            } ?: error("Unable to read $name")
+        }.isSuccess
+        if (!copied) {
+            folder.deleteRecursively()
+            return ModelImportResult(rejected = listOf(name), message = "Could not copy $name")
+        }
+        val model = writeMetadata(folder, ModelKind.LLM, name.removeSuffix(".gguf"))
+        return ModelImportResult(
+            imported = listOf(model.displayName),
+            message = "Imported ${model.displayName} (${model.sizeLabel})",
+        )
+    }
+
+    /** Loose *.gguf files dropped straight into /Download/CYRON_Models/. */
+    fun stagingGgufFiles(): List<File> {
+        val folder = runCatching { publicStagingFolder() }.getOrNull() ?: return emptyList()
+        return folder.listFiles()
+            ?.filter { it.isFile && it.extension.equals("gguf", ignoreCase = true) }
+            .orEmpty()
+            .sortedBy { it.name.lowercase(Locale.US) }
+    }
+
+    fun importLooseGgufFromStaging(): ModelImportResult {
+        val files = stagingGgufFiles()
+        if (files.isEmpty()) return ModelImportResult(message = "No .gguf files in the staging folder")
+        val imported = mutableListOf<String>()
+        val rejected = mutableListOf<String>()
+        files.forEach { source ->
+            val folder = File(modelsRoot, ModelKind.LLM.folderName + "/" + sanitize(source.name.removeSuffix(".gguf")))
+            if (!folder.exists() && !folder.mkdirs()) {
+                rejected += source.name
+                return@forEach
+            }
+            val target = File(folder, sanitize(source.name))
+            val copied = runCatching {
+                source.inputStream().use { input -> target.outputStream().use { output -> input.copyTo(output) } }
+            }.isSuccess
+            if (copied) {
+                imported += writeMetadata(folder, ModelKind.LLM, source.name.removeSuffix(".gguf")).displayName
+            } else {
+                folder.deleteRecursively()
+                rejected += source.name
+            }
+        }
+        return finish(imported, rejected)
+    }
+
+    private fun queryDisplayName(uri: Uri): String? = runCatching {
+        appContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (!cursor.moveToFirst()) return@use null
+            val index = cursor.getColumnIndex("display_name")
+            if (index >= 0) cursor.getString(index) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment
 
     fun requiredFilesHint(kind: ModelKind): String = kind.requirements
 
@@ -227,6 +314,7 @@ class ModelManager(
             hasLexicon = files.any { it.name.equals("lexicon.txt", true) },
             hasKeywords = files.any { it.name.equals("keywords.txt", true) },
             hasOnnx = files.any { it.extension.equals("onnx", true) },
+            hasGguf = files.any { it.extension.equals("gguf", true) },
         )
         runCatching {
             File(directory, METADATA_FILE).writeText(
@@ -269,6 +357,7 @@ class ModelManager(
             hasLexicon = files.any { it.name.equals("lexicon.txt", true) },
             hasKeywords = files.any { it.name.equals("keywords.txt", true) },
             hasOnnx = files.any { it.extension.equals("onnx", true) },
+            hasGguf = files.any { it.extension.equals("gguf", true) },
         )
     }
 

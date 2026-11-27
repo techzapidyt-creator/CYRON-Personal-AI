@@ -7,6 +7,10 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.cyron.CyronCore.CyronContainer
+import com.cyron.UserInterface.screens.AICenterScreen
+import com.cyron.UserInterface.screens.AIChatScreen
+import com.cyron.UserInterface.screens.AIPersonaScreen
+import com.cyron.UserInterface.screens.TaskPlannerScreen
 import com.cyron.UserInterface.screens.CommunicationCenterScreen
 import com.cyron.UserInterface.screens.DashboardScreen
 import com.cyron.UserInterface.screens.DeviceCenterScreen
@@ -86,6 +90,10 @@ fun CyronNavGraph(
                 onOpenCommunication = { navController.navigate(CyronRoutes.COMMUNICATION) },
                 onOpenFiles = { navController.navigate(CyronRoutes.FILES) },
                 onOpenMemory = { navController.navigate(CyronRoutes.MEMORY) },
+                onOpenAICenter = { navController.navigate(CyronRoutes.AI_CENTER) },
+                onOpenAIChat = { navController.navigate(CyronRoutes.AI_CHAT) },
+                onOpenAIPersonas = { navController.navigate(CyronRoutes.AI_PERSONAS) },
+                onOpenAIPlanner = { navController.navigate(CyronRoutes.AI_PLANNER) },
             )
         }
 
@@ -167,6 +175,38 @@ fun CyronNavGraph(
 
         composable(CyronRoutes.MEMORY) {
             MemoryCenterScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        // ------------------------------------------------------------ Step 4
+        composable(CyronRoutes.AI_CENTER) {
+            AICenterScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+                onOpenChat = { navController.navigate(CyronRoutes.AI_CHAT) },
+                onOpenPersonas = { navController.navigate(CyronRoutes.AI_PERSONAS) },
+                onOpenPlanner = { navController.navigate(CyronRoutes.AI_PLANNER) },
+            )
+        }
+
+        composable(CyronRoutes.AI_CHAT) {
+            AIChatScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(CyronRoutes.AI_PERSONAS) {
+            AIPersonaScreen(
+                container = container,
+                onBack = { navController.popBackStack() },
+            )
+        }
+
+        composable(CyronRoutes.AI_PLANNER) {
+            TaskPlannerScreen(
                 container = container,
                 onBack = { navController.popBackStack() },
             )

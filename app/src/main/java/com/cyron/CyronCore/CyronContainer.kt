@@ -1,7 +1,10 @@
 package com.cyron.CyronCore
 
 import android.content.Context
+import com.cyron.CommandProcessor.CommandProcessor
+import com.cyron.DeviceControlEngine.AlarmScheduler
 import com.cyron.DiagnosticsEngine.DiagnosticsEngine
+import com.cyron.LocalAIEngine.LocalAIEngine
 import com.cyron.LoggingEngine.LoggingEngine
 import com.cyron.NetworkPermissionEngine.CyronNetworkClient
 import com.cyron.PrivacyEngine.PrivacyEngine
@@ -11,6 +14,7 @@ import com.cyron.SpeechRecognitionEngine.SpeechRecognitionEngine
 import com.cyron.SpeechSynthesisEngine.AndroidTtsEngine
 import com.cyron.SpeechSynthesisEngine.SpeechSynthesisEngine
 import com.cyron.VoiceIdentityEngine.VoiceIdentityEngine
+import com.cyron.TaskPlanner.TaskPlanner
 import com.cyron.VoiceIdentityEngine.VoiceProfileStore
 import com.cyron.WakeWordEngine.WakeWordEngine
 
@@ -63,6 +67,7 @@ class CyronContainer(context: Context) {
             identityEngine = voiceIdentityEngine,
             wakeWordEngine = wakeWordEngine,
             loggingEngine = loggingEngine,
+            commandProcessor = commandProcessor,
         )
     }
 
@@ -88,8 +93,32 @@ class CyronContainer(context: Context) {
     val messageComposer: com.cyron.CommunicationEngine.MessageComposer by lazy {
         com.cyron.CommunicationEngine.MessageComposer(appContext, loggingEngine)
     }
+    val alarmScheduler: AlarmScheduler by lazy { AlarmScheduler(appContext) }
     val memoryEngine: com.cyron.MemoryEngine.MemoryEngine by lazy {
-        com.cyron.MemoryEngine.MemoryEngine(appContext, keystoreVault, loggingEngine)
+        com.cyron.MemoryEngine.MemoryEngine(appContext, keystoreVault, loggingEngine, alarmScheduler)
+    }
+
+    // ---------------------------------------------------------------- Step 4
+    val localAIEngine: LocalAIEngine by lazy {
+        LocalAIEngine(appContext, modelManager, settingsRepository, memoryEngine, loggingEngine)
+    }
+    val commandProcessor: CommandProcessor by lazy {
+        CommandProcessor(
+            context = appContext,
+            appManager = appManager,
+            hardware = hardwareController,
+            stats = deviceStatsProvider,
+            contacts = contactRepository,
+            calls = callLauncher,
+            messages = messageComposer,
+            memory = memoryEngine,
+            localAI = localAIEngine,
+            logging = loggingEngine,
+            alarms = alarmScheduler,
+        )
+    }
+    val taskPlanner: TaskPlanner by lazy {
+        TaskPlanner(commandProcessor, localAIEngine, loggingEngine)
     }
 
     fun releaseVoiceEngines() {

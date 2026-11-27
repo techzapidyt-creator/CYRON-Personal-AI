@@ -197,6 +197,7 @@ fun ModelManagerScreen(container: CyronContainer, onBack: () -> Unit) {
                             ModelKind.TTS -> state.ttsModelId == model.id
                             ModelKind.SPEAKER -> state.speakerModelId == model.id
                             ModelKind.VAD -> false
+                            ModelKind.LLM -> state.llmModelId == model.id
                         },
                         onAssign = { viewModel.assign(kind, model) },
                         onDelete = { viewModel.delete(model) },
